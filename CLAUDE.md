@@ -1,0 +1,36 @@
+# task-clickup
+
+TypeScript worker. It polls ClickUp lists for tasks with a trigger tag, swaps the tag to an ongoing tag, and exports each task to Markdown with its assets.
+
+## Commands
+
+Node is installed through nvm. Run `source ~/.nvm/nvm.sh && nvm use 20` first.
+
+- `npm start`: run the worker
+- `npm run typecheck`: type-check (there is no test suite)
+- `npm run build`: compile to `dist/`
+
+## Layout
+
+Dependencies point one way: `poller` -> `exporter` -> `clickup`. Only `config.ts` is shared.
+
+- `src/index.ts`: entry point. Starts the poller.
+- `src/config.ts`: reads and validates `.env` (zod)
+- `src/clickup/client.ts`: HTTP request, auth, retry on 429
+- `src/clickup/api.ts`: ClickUp API v2 calls (folders, lists, tasks, tags, comments)
+- `src/clickup/types.ts`: API response types
+- `src/poller/poller.ts`: poll loop, tag claim and rollback, cleanup call
+- `src/poller/handler.ts`: per-task logic. A throw rolls the tags back.
+- `src/exporter/exporter.ts`: exports one task (orchestrates the files below)
+- `src/exporter/assets.ts`: downloads attachments and rewrites image links
+- `src/exporter/markdown.ts`: renders `task.md`
+- `src/exporter/paths.ts`: file name cleaning and the output folder path
+- `src/exporter/prune.ts`: deletes export folders whose task lost the ongoing tag
+
+## Rules
+
+- Never read `.env`. It holds the ClickUp token. Use `.env.example` for the variable names.
+- Do not send the API token to attachment download URLs.
+- When you change a config variable or behavior, update `.env.example` and `README.md` in the same change.
+- Write `README.md` in Simplified Technical English (ASD-STE100): short sentences, active voice, one idea per sentence.
+- ClickUp v2 does not return nested folders. Lists in nested folders must be set in `CLICKUP_LIST_IDS`. The list ID is the number in the middle of the URL segment, for example `901616539004` from `6-901616539004-1`.
